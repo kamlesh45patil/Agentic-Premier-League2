@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ServiceNow AI Business Rules Automation Platform</title>
+  <meta name="description" content="Auto-generate, explain, and debug ServiceNow Business Rules using plain English powered by Claude API.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="logo-section">
+        <div class="logo-icon">⬡</div>
+        <div class="logo-title">ServiceNow AI</div>
+      </div>
+      
+      <ul class="nav-links">
+        <li class="nav-item">
+          <button id="nav-btn-generate" class="nav-btn active" onclick="app.switchView('generate')">
+            <svg class="nav-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"></path></svg>
+            Generate Rule
+          </button>
+        </li>
+        <li class="nav-item">
+          <button id="nav-btn-explain" class="nav-btn" onclick="app.switchView('explain')">
+            <svg class="nav-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"></path></svg>
+            Explain Rule
+          </button>
+        </li>
+        <li class="nav-item">
+          <button id="nav-btn-debug" class="nav-btn" onclick="app.switchView('debug')">
+            <svg class="nav-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+            Debug Script
+          </button>
+        </li>
+        <li class="nav-item">
+          <button id="nav-btn-history" class="nav-btn" onclick="app.switchView('history')">
+            <svg class="nav-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path></svg>
+            Audit History
+          </button>
+        </li>
+        <li class="nav-item">
+          <button id="nav-btn-admin" class="nav-btn" onclick="app.switchView('admin')">
+            <svg class="nav-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+            Admin Dashboard
+          </button>
+        </li>
+      </ul>
+
+      <!-- Sidebar Usage Telemetry & Onboarding -->
+      <div style="padding: 16px; margin: 0 12px 12px; border-radius: 8px; background-color: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+        <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Rate Limit Guard</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size: 12px; color: var(--text-main);" id="sidebar-limit-text">20 / 20 remaining</span>
+          <span style="font-size: 11px; color: var(--accent-sky);" id="sidebar-limit-reset">Resets 59m</span>
+        </div>
+        <div style="height: 4px; background-color: var(--surface-3); border-radius: 2px; overflow: hidden;">
+          <div id="sidebar-limit-bar" style="width: 100%; height: 100%; background-color: var(--accent-sky); transition: width 0.3s;"></div>
+        </div>
+        <button class="btn btn-secondary" style="width: 100%; padding: 8px; font-size: 12px; margin-top: 12px; border-radius: 6px;" onclick="app.showOnboardingModal()">
+          Help / Walkthrough
+        </button>
+      </div>
+
+      <div class="user-profile">
+        <div class="user-avatar">R</div>
+        <div class="user-info">
+          <span class="user-name">Ravi Kumar</span>
+          <span class="user-role">Senior ServiceNow Dev</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Workspace Main Container -->
+    <main class="workspace-wrapper">
+      <!-- Top Telemetry Header -->
+      <header class="top-header">
+        <div class="header-title-sec">
+          <h1 id="workspace-header-title">Generate Business Rule</h1>
+        </div>
+        <div class="telemetry-bar">
+          <div class="telemetry-chip success">
+            <span class="pulse-dot"></span>
+            <span>Claude API Client Active</span>
+          </div>
+          <div class="telemetry-chip">
+            <span>Model: claude-sonnet-4-20250514</span>
+          </div>
+          <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="app.runAutomatedTests()">
+            Run Verification Tests
+          </button>
+        </div>
+      </header>
+
+      <!-- 1. Generate Business Rule View -->
+      <section id="view-generate" class="content-view active">
+        <div class="view-title-sec">
+          <p class="view-desc">Describe your business rule requirements in plain English. Claude will generate optimal GlideRecord parameters and safety triggers.</p>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Left Workspace Form -->
+          <div class="workspace-panel">
+            <div class="panel-header">
+              <span class="panel-title">Requirement Parameters</span>
+            </div>
+            <div class="panel-body">
+              <div class="form-group">
+                <label class="form-label" for="gen-prompt">Plain English Intent description</label>
+                <textarea id="gen-prompt" class="form-control prompt-textarea" placeholder="e.g. When a priority 1 incident is created, automatically change the assignment group to 'Major Incident Team' and write a log warning closed records."></textarea>
+                <div style="display:flex; justify-content:space-between; font-size:11px; color: var(--text-dim);">
+                  <span>Describe triggers, conditions, and operations.</span>
+                  <span id="gen-char-count">0 / 500 chars</span>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="gen-table">Target Table</label>
+                  <select id="gen-table">
+                    <option value="">-- Let Claude Infer --</option>
+                    <option value="incident">Incident [incident]</option>
+                    <option value="change_request">Change Request [change_request]</option>
+                    <option value="problem">Problem [problem]</option>
+                    <option value="sc_req_item">Requested Item [sc_req_item]</option>
+                    <option value="task">Task [task]</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="gen-when">When (Execution Time)</label>
+                  <select id="gen-when">
+                    <option value="">-- Let Claude Infer --</option>
+                    <option value="before">Before [before]</option>
+                    <option value="after">After [after]</option>
+                    <option value="async">Async [async]</option>
+                    <option value="display">Display [display]</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="gen-order">Execution Order</label>
+                  <input type="number" id="gen-order" class="form-control" value="100" min="1" max="10000">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="gen-context">Optional Context Description</label>
+                  <input type="text" id="gen-context" class="form-control" placeholder="Instance is NYC-PROD, group override...">
+                </div>
+              </div>
+
+              <button id="btn-trigger-generate" class="btn btn-primary" onclick="app.submitGenerate()">
+                <span>Generate Rule Script →</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Workspace Output -->
+          <div class="workspace-panel">
+            <div class="panel-header">
+              <span class="panel-title">Generated Outputs</span>
+              <div id="gen-metrics-badge" style="display:none; font-size:11px; color:var(--text-muted); background:var(--surface-3); padding:4px 10px; border-radius:12px;"></div>
+            </div>
+            
+            <div class="panel-body" style="gap: 16px;">
+              <!-- Initial Blank State -->
+              <div id="gen-blank-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; text-align: center; color: var(--text-dim); padding: 40px 0;">
+                <svg style="width: 48px; height: 48px; opacity: 0.3; margin-bottom: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                <p>Provide plain English requirements and click Generate.</p>
+                <p style="font-size:12px; margin-top:4px;">Optimal ServiceNow code templates will appear here.</p>
+              </div>
+
+              <!-- Loading Skeleton -->
+              <div id="gen-loading-state" style="display:none; flex-grow: 1;">
+                <div style="font-size: 13px; color: var(--accent-sky); margin-bottom:12px; font-weight: 500;">Claude is modeling GlideRecord queries...</div>
+                <div class="skeleton-loader">
+                  <div class="skeleton-line"></div>
+                  <div class="skeleton-line short"></div>
+                  <div class="skeleton-line medium"></div>
+                  <div class="skeleton-line"></div>
+                  <div class="skeleton-line short"></div>
+                </div>
+              </div>
+
+              <!-- Active Outputs Container -->
+              <div id="gen-active-state" style="display:none; flex-grow:1; flex-direction:column; gap:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span id="gen-output-rule-name" style="font-size:14px; font-weight:600; color:var(--accent-sky);">Set Assignment Group on Priority 1</span>
+                  <div style="display:flex; gap:6px;">
+                    <span id="gen-output-table-badge" class="badge generate">incident</span>
+                    <span id="gen-output-when-badge" class="badge generate">before</span>
+                  </div>
+                </div>
+
+                <div class="form-group" style="flex-grow:1;">
+                  <label class="form-label">Script Output [Prism JS Highlight]</label>
+                  <div class="editor-wrapper">
+                    <button class="editor-copy-btn" onclick="app.copyToClipboard('gen-script-code')">Copy Script</button>
+                    <code id="gen-script-code"></code>
+                  </div>
+                </div>
+
+                <div id="gen-warning-chip" class="warning-box" style="display:none;">
+                  <div class="warning-box-title">AI Engine Warnings</div>
+                  <div id="gen-warning-desc" class="warning-box-desc"></div>
+                </div>
+
+                <div class="collapsible-card">
+                  <div class="card-summary" onclick="app.toggleCard(this)">
+                    <span>Plain English Code Explanation</span>
+                    <span>▼</span>
+                  </div>
+                  <div id="gen-explanation-text" class="card-details"></div>
+                </div>
+
+                <div class="feedback-container">
+                  <span style="font-size:12px; color:var(--text-muted);">Is this script accurate and production-safe?</span>
+                  <button id="gen-feedback-like" class="feedback-btn like" onclick="app.submitFeedback(1)">
+                    👍 Safe
+                  </button>
+                  <button id="gen-feedback-dislike" class="feedback-btn dislike" onclick="app.submitFeedback(-1)">
+                    👎 Has Bug
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Explain Business Rule View -->
+      <section id="view-explain" class="content-view">
+        <div class="view-title-sec">
+          <p class="view-desc">Paste an existing legacy Business Rule script. AI will inspect parameters, line statements, database locks, and potential risk spots.</p>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Left Paste input pane -->
+          <div class="workspace-panel">
+            <div class="panel-header">
+              <span class="panel-title">Source Script input</span>
+            </div>
+            <div class="panel-body">
+              <div class="form-group" style="flex-grow: 1;">
+                <label class="form-label" for="explain-code-input">Paste ServiceNow JavaScript Code block</label>
+                <textarea id="explain-code-input" class="form-control prompt-textarea" style="flex-grow: 1; font-family:'JetBrains Mono', monospace;" placeholder="(function executeRule(current, previous) {&#10;  // Paste your Business Rule logic here...&#10;})(current, previous);"></textarea>
+              </div>
+
+              <button class="btn btn-primary" onclick="app.submitExplain()">
+                <span>Analyze and Explain Script →</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Annotated highlight output -->
+          <div class="workspace-panel">
+            <div class="panel-header">
+              <span class="panel-title">Line-by-Line Annotator</span>
+            </div>
+            <div class="panel-body">
+              <!-- Blank state -->
+              <div id="explain-blank-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; text-align: center; color: var(--text-dim); padding: 40px 0;">
+                <svg style="width: 48px; height: 48px; opacity: 0.3; margin-bottom: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <p>Paste a JavaScript business rule block on the left and click Analyze.</p>
+                <p style="font-size:12px; margin-top:4px;">Hoverable code annotations will highlight GlideRecord optimizations.</p>
+              </div>
+
+              <!-- Loading state -->
+              <div id="explain-loading-state" style="display:none; flex-grow: 1;">
+                <div class="skeleton-loader">
+                  <div class="skeleton-line"></div>
+                  <div class="skeleton-line short"></div>
+                  <div class="skeleton-line medium"></div>
+                </div>
+              </div>
+
+              <!-- Content active state -->
+              <div id="explain-active-state" style="display:none; flex-grow: 1; flex-direction: column; gap:16px;">
+                <div style="font-size: 12px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Annotated Code Workspace (Hover Lines for platform details)</div>
+                
+                <div class="editor-wrapper" style="max-height: 250px;">
+                  <code id="explain-annotated-code"></code>
+                </div>
+
+                <div class="collapsible-card">
+                  <div class="card-summary" onclick="app.toggleCard(this)">
+                    <span>Overall Summary & Risk Diagnostics</span>
+                    <span>▼</span>
+                  </div>
+                  <div id="explain-summary-card" class="card-details"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Debug Business Rule View -->
+      <section id="view-debug" class="content-view">
+        <div class="view-title-sec">
+          <p class="view-desc">Input a malfunctioning script alongside platform error logs or symptoms. AI will isolate the bug and render a before/after visual comparison.</p>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Left Script + Log inputs -->
+          <div class="workspace-panel">
+            <div class="panel-header">
+              <span class="panel-title">Broken Rule context</span>
+            </div>
+            <div class="panel-body" style="gap:16px;">
+              <div class="form-group" style="flex-grow: 1; min-height: 180px;">
+                <label class="form-label" for="debug-code-input">Malfunctioning Script</label>
+                <textarea id="debug-code-input" class="form-control prompt-textarea" style="flex-grow: 1; font-family:'JetBrains Mono', monospace; min-height: 160px;" placeholder="(function executeRule(current, previous) {&#10;  current.update(); // Potential loop danger!&#10;})(current, previous);"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="debug-symptom-input">System Error Log / Symptom Description</label>
+                <textarea id="debug-symptom-input" class="form-control" style="min-height: 80px;" placeholder="e.g. Transaction limits exceeded due to recursive loops; or, setting field has no effect."></textarea>
+              </div>
+
+              <button class="btn btn-primary" onclick="app.submitDebug()">
+                <span>Isolate & Fix Script →</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Git-style Code Diff Outputs -->
+          <div class="workspace-panel">
+            <div class="panel-header">
+              <span class="panel-title">Interactive Visual Comparison</span>
+            </div>
+            <div class="panel-body">
+              <!-- Blank state -->
+              <div id="debug-blank-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; text-align: center; color: var(--text-dim); padding: 40px 0;">
+                <svg style="width: 48px; height: 48px; opacity: 0.3; margin-bottom: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                <p>Provide context and errors, and trigger script analysis.</p>
+                <p style="font-size:12px; margin-top:4px;">Diff outputs will color additions green and removals red.</p>
+              </div>
+
+              <!-- Loading state -->
+              <div id="debug-loading-state" style="display:none; flex-grow: 1;">
+                <div class="skeleton-loader">
+                  <div class="skeleton-line"></div>
+                  <div class="skeleton-line short"></div>
+                  <div class="skeleton-line medium"></div>
+                </div>
+              </div>
+
+              <!-- Content active state -->
+              <div id="debug-active-state" style="display:none; flex-grow: 1; flex-direction: column; gap:16px;">
+                <div class="diff-container">
+                  <div class="diff-pane">
+                    <div class="diff-pane-title">❌ Malfunctioning logic</div>
+                    <div id="debug-original-diff" class="diff-pane-content"></div>
+                  </div>
+                  <div class="diff-pane">
+                    <div class="diff-pane-title">✅ Claude optimized logic</div>
+                    <div id="debug-fixed-diff" class="diff-pane-content"></div>
+                  </div>
+                </div>
+
+                <div class="collapsible-card">
+                  <div class="card-summary" onclick="app.toggleCard(this)">
+                    <span>Diagnostic Isolation & Prevention note</span>
+                    <span>▼</span>
+                  </div>
+                  <div id="debug-prevention-card" class="card-details"></div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <button class="btn btn-secondary" onclick="app.copyToClipboard('debug-fixed-raw')">Copy Fixed Script</button>
+                  <span style="font-size: 11px; color:var(--text-muted);" id="debug-latency-badge"></span>
+                </div>
+                <input type="hidden" id="debug-fixed-raw" value="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Audit History View -->
+      <section id="view-history" class="content-view">
+        <div class="view-title-sec">
+          <p class="view-desc">Monitor developer generations, prompt payloads, safety ratings, and logs. Export items as standard Excel JSON/CSV payloads.</p>
+        </div>
+
+        <div class="table-filter-bar">
+          <input type="text" id="history-search" class="form-control filter-input" placeholder="Search by prompt intent, tables or warning alerts..." oninput="app.filterHistory()">
+          <select id="history-filter-mode" class="form-control" style="max-width:180px;" onchange="app.filterHistory()">
+            <option value="">All Generation Modes</option>
+            <option value="generate">Generate Mode</option>
+            <option value="explain">Explain Mode</option>
+            <option value="debug">Debug Mode</option>
+          </select>
+          <button class="btn btn-secondary" onclick="app.exportHistory('csv')">Export to CSV</button>
+          <button class="btn btn-secondary" onclick="app.exportHistory('json')">Export to JSON</button>
+        </div>
+
+        <div class="history-table-wrapper">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Mode</th>
+                <th>Target Table</th>
+                <th>Trigger Prompt Intent</th>
+                <th>Latency</th>
+                <th>Feedback</th>
+                <th>Execution Time</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- Population by JS -->
+            </tbody>
+          </table>
+          <div id="history-empty-state" style="display:none; text-align:center; padding:48px 0; color:var(--text-dim);">
+            No generation logs match the current search filters.
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Admin Dashboard View -->
+      <section id="view-admin" class="content-view">
+        <div class="view-title-sec">
+          <p class="view-desc">System governance telemetry tracking token expenditures, response speed patterns, security audit loops, and administrator overrides.</p>
+        </div>
+
+        <!-- Telemetry widgets -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-header">Total Tokens Expended</span>
+            <span class="metric-value" id="admin-stat-tokens">8,624</span>
+            <div class="metric-chart" id="admin-chart-tokens">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-header">Average AI Latency</span>
+            <span class="metric-value" id="admin-stat-latency">1.82s</span>
+            <div class="metric-chart" id="admin-chart-latency">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-header">Developer Feedback Ratio</span>
+            <span class="metric-value" id="admin-stat-feedback">92.4%</span>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:10px;">12 Thumbs Up / 1 Thumbs Down</div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-header">Safety Warning Rate</span>
+            <span class="metric-value" id="admin-stat-warnings">15.3%</span>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:10px;">Infinite loop checks enforced</div>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Org-wide audit logs list -->
+          <div class="workspace-panel" style="grid-column: span 2;">
+            <div class="panel-header">
+              <span class="panel-title">Organization Audit Logs (Immutable Vault Logs)</span>
+              <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="app.clearAuditLogs()">Clear Local Audit Logs</button>
+            </div>
+            <div class="panel-body" style="padding:0;">
+              <table class="history-table" style="font-size: 12.5px;">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Developer User</th>
+                    <th>Platform Activity Action</th>
+                    <th>Metadata & Resources Affected</th>
+                    <th>Origin Terminal IP</th>
+                    <th>Safety / Security Flag</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-audit-table-body">
+                  <!-- JS Injection -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Onboarding Modal Dialog Popup -->
+  <div id="onboarding-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🚀 ServiceNow AI Automation Platform Onboarding</h3>
+        <button class="btn btn-secondary btn-icon-only" style="border-radius:50%; font-size:16px; font-weight:normal;" onclick="app.closeOnboardingModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Welcome to the **ServiceNow AI Business Rules Automation Platform** (v1.0). This developer environment is powered by the **Claude Sonnet API** to build, explain, and debug server-side business rules from plain English.</p>
+        
+        <h4 style="color:var(--accent-sky); font-size:13px; font-weight:600; text-transform:uppercase; margin-top:8px;">💡 Workspace Features Guide</h4>
+        <ul style="padding-left: 20px; display: flex; flex-direction: column; gap: 8px;">
+          <li><strong>Generate Rule:</strong> Transform plain English requirements into a secure ServiceNow script complete with GlideRecord and infinite loop validation.</li>
+          <li><strong>Explain Rule:</strong> Paste existing scripts to see hover-annotated lines highlighting GlideSystem methods and platform risk items.</li>
+          <li><strong>Debug Script:</strong> Isolate recursion blocks, transactions, or null pointer errors via visual before/after Git-style diff views.</li>
+          <li><strong>Audit History & Admin Console:</strong> Monitor org-wide telemetry charts, export execution histories (CSV/JSON), and configure rate-limits.</li>
+        </ul>
+
+        <div style="background-color: var(--warning-bg); border-left: 3px solid var(--warning); padding:10px 14px; border-radius:4px; font-size:12.5px; color:#fbd38d;">
+          <strong>Security Compliance Notice:</strong> Code scripts are returned as text blocks for sandbox review. No auto-deployment is active in v1.0. Copy and test rules within your ServiceNow dev sub-instance.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="app.closeOnboardingModal()">Acknowledge & Start Building</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Automated Self-Checking Verification Console Modal -->
+  <div id="tests-modal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3>🛠️ Automated DOM & Core Verification Harness</h3>
+        <button class="btn btn-secondary btn-icon-only" style="border-radius:50%; font-size:16px; font-weight:normal;" onclick="app.closeTestsModal()">✕</button>
+      </div>
+      <div class="modal-body" style="font-family:'JetBrains Mono', monospace; font-size:12px; background-color: var(--code-bg); color: #a7f3d0; max-height: 380px; overflow-y: auto;">
+        <div id="tests-console-output">Running self-checking unit verification suite...</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="app.closeTestsModal()">Close Console</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
